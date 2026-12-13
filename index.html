@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Choose a puzzle in Puzzle Room and pick up where you left off on this device.">
+  <title>Puzzle Room</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="wordmark">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        Puzzle Room
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="intro">Puzzles</h1>
+    <nav class="puzzle-list" aria-label="Choose a puzzle">
+      <a class="puzzle-link" href="sudoku/">
+        <span class="sudoku-preview" aria-hidden="true">
+          <span>3</span><span></span><span>7</span>
+          <span></span><span>8</span><span></span>
+          <span>6</span><span>2</span><span></span>
+        </span>
+        <div>
+          <h2>Sudoku</h2>
+          <p>Easy, medium and hard</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+      <a class="puzzle-link" href="killer-sudoku/">
+        <span class="sudoku-preview killer-preview" aria-hidden="true">
+          <span>11</span><span></span><span>9</span>
+          <span>7</span><span>18</span><span></span>
+          <span></span><span></span><span></span>
+        </span>
+        <div>
+          <h2>Killer Sudoku</h2>
+          <p>Easy, medium and hard</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+      <a class="puzzle-link" href="nonogram/">
+        <svg class="nonogram-preview" viewBox="0 0 50 50" aria-hidden="true">
+          <rect width="50" height="50" fill="#eef3fb"/>
+          <path fill="#d44459" d="M20 0h10v10h10v10h10v10H40v10H30v10H20V40H10V30H0V20h10V10h10z"/>
+          <path fill="#fa87a7" d="M10 10h10v10H10z"/>
+          <path stroke="#b8c2d0" stroke-width=".65" d="M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50"/>
+        </svg>
+        <div>
+          <h2>Nonogram</h2>
+          <p>Reveal hidden pictures</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </a>
+    </nav>
+  </main>
+  <script>
+    // Local files need an explicit filename for each directory index.
+    if (location.protocol === 'file:') {
+      for (const link of document.querySelectorAll('.puzzle-link')) {
+        link.href += 'index.html';
+      }
+    }
+  </script>
+</body>
+</html>

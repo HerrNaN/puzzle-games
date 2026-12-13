@@ -1,0 +1,69 @@
+h1 { font-size: clamp(1.95rem, 9.3vw, 4.65rem); }
+#copy-link { flex: none; }
+
+.board {
+  container-type: inline-size;
+  --cage-line: #97531c;
+  --cage-fill: #ffedd1;
+}
+
+.cell {
+  --inset: clamp(2px, .6cqi, 4px);
+  --sum-size: clamp(8px, 2.8cqi, 13px);
+  --edge: 1px dashed var(--cage-line);
+  font-size: clamp(14px, 4.85cqi, 26px);
+}
+
+.cell.active-cage:not(.selected, .wrong) { background: var(--cage-fill); }
+
+/* Extend open sides across the grid line to meet the next cell. */
+.cell::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+}
+.cell.cage-top::before { top: var(--inset); border-top: var(--edge); }
+.cell.cage-bottom::before { bottom: var(--inset); border-bottom: var(--edge); }
+.cell.cage-left::before { left: var(--inset); border-left: var(--edge); }
+.cell.cage-right::before { right: var(--inset); border-right: var(--edge); }
+
+.cell[data-sum]::after {
+  content: attr(data-sum);
+  position: absolute;
+  top: var(--inset);
+  left: var(--inset);
+  background: inherit;
+  color: #753706;
+  padding: 0 1px;
+  font: 700 var(--sum-size)/1 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.cell > span:first-child {
+  transform: translateY(11%);
+}
+
+/* Reserve space for the sum in every cell, including across thicker box lines. */
+.candidates {
+  position: absolute;
+  top: calc(var(--inset) + var(--sum-size));
+  left: 1.1cqi;
+  width: 8.5cqi;
+  height: calc(100cqi / 9 - 2 * var(--inset) - var(--sum-size) - 3px);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  font-size: clamp(6.5px, 2.3cqi, 12px);
+}
+
+.cage-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: .85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cage-info strong { color: #753706; }
+.cage-info .conflict { color: var(--error); }
