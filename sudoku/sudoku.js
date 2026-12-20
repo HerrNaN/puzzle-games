@@ -427,10 +427,12 @@ function editCells(changes) {
   finishEdit();
 }
 
-function enterDigit(digit) {
+function enterDigit(digit, repeat = false) {
   if (isSolved()) return;
   if (!notesMode && selection.size === 1) {
-    editCells([{ index: selected, value: digit, notes: 0 }]);
+    if (repeat) return;
+    const value = game.values[selected] === digit ? 0 : digit;
+    editCells([{ index: selected, value, notes: 0 }]);
     return;
   }
 
@@ -539,7 +541,7 @@ document.querySelector('.game').addEventListener('keydown', (event) => {
     cells[positions[key]].cell.focus();
   } else if (/^[1-9]$/.test(key)) {
     event.preventDefault();
-    enterDigit(Number(key));
+    enterDigit(Number(key), event.repeat);
   } else if (key === 'delete' || key === 'backspace') {
     event.preventDefault();
     erase();
