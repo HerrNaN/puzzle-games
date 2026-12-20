@@ -104,36 +104,47 @@
 .board:empty, .controls:has(.keypad:empty) { display: none; }
 
 .board-row {
+  --grid-top-width: 1px;
+  --grid-bottom-width: 1px;
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
 }
+.board-row:nth-child(3n + 4) { --grid-top-width: 2px; }
+.board-row:nth-child(3n):not(:last-child) { --grid-bottom-width: 2px; }
+.board-row:last-child { --grid-bottom-width: 0px; }
 
 .cell {
+  --grid-left-width: 1px;
+  --grid-right-width: 1px;
   display: grid;
   place-items: center;
   position: relative;
   min-width: 0;
   padding: 0;
   border: 0;
-  border-right: 1px solid var(--grid-line);
-  border-bottom: 1px solid var(--grid-line);
+  border-right: var(--grid-right-width) solid var(--grid-line);
+  border-bottom: var(--grid-bottom-width) solid var(--grid-line);
   border-radius: 0;
   background: var(--surface);
   color: var(--accent-strong);
   font: 600 clamp(1.05rem, 5vw, 1.85rem)/1 system-ui, sans-serif;
   user-select: none;
 }
-.cell:nth-child(3n):not(:last-child) { border-right: 2px solid var(--grid-edge); }
-.board-row:nth-child(3n):not(:last-child) .cell { border-bottom: 2px solid var(--grid-edge); }
-.cell:last-child { border-right: 0; }
-.board-row:last-child .cell { border-bottom: 0; }
+.cell:nth-child(3n + 4) { --grid-left-width: 2px; }
+.cell:nth-child(3n):not(:last-child) {
+  --grid-right-width: 2px;
+  border-right-color: var(--grid-edge);
+}
+.board-row:nth-child(3n):not(:last-child) .cell { border-bottom-color: var(--grid-edge); }
+.cell:last-child { --grid-right-width: 0px; }
 .cell.given { color: var(--ink); }
 .cell.peer { background: var(--peer); }
 .cell.match { background: var(--match); }
 .cell.wrong { background: #fde7e6; color: var(--error); }
 .cell.selected { background: var(--selected); box-shadow: inset 0 0 0 2px var(--accent); }
 .cell.selected.wrong { background: #f9d5d4; box-shadow: inset 0 0 0 2px var(--error); }
-.cell:focus-visible { outline: 2px dashed var(--accent-strong); outline-offset: -5px; }
+.cell:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+.cell.selected:focus-visible { box-shadow: none; }
 
 .multi-select .cell.selected { box-shadow: none; }
 .multi-select .cell.selected:focus-visible {
@@ -142,20 +153,33 @@
 }
 
 .selection-outline {
+  --selection-stroke: 2px;
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .multi-select .selected .selection-outline {
   z-index: 1;
-  border: 2px solid var(--accent);
+  border: var(--selection-stroke) solid var(--accent);
 }
 
-/* Extend across the grid divider and meet the next edge at inside corners. */
-.multi-select .selected.join-top .selection-outline { top: -4px; border-top: 0; }
-.multi-select .selected.join-bottom .selection-outline { bottom: -4px; border-bottom: 0; }
-.multi-select .selected.join-left .selection-outline { left: -4px; border-left: 0; }
-.multi-select .selected.join-right .selection-outline { right: -4px; border-right: 0; }
+/* End each edge at the far side of the adjoining stroke at inside corners. */
+.multi-select .selected.join-top .selection-outline {
+  top: calc(-1 * (var(--grid-top-width) + var(--selection-stroke)));
+  border-top: 0;
+}
+.multi-select .selected.join-bottom .selection-outline {
+  bottom: calc(-1 * (var(--grid-bottom-width) + var(--selection-stroke)));
+  border-bottom: 0;
+}
+.multi-select .selected.join-left .selection-outline {
+  left: calc(-1 * (var(--grid-left-width) + var(--selection-stroke)));
+  border-left: 0;
+}
+.multi-select .selected.join-right .selection-outline {
+  right: calc(-1 * (var(--grid-right-width) + var(--selection-stroke)));
+  border-right: 0;
+}
 
 .candidates {
   display: grid;
