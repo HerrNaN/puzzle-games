@@ -455,7 +455,7 @@ function enterDigit(digit, repeat = false) {
 
   const empty = selectedEmptyCells();
   const bit = 1 << (digit - 1);
-  const remove = empty.every((index) => game.notes[index] & bit);
+  const remove = empty.some((index) => game.notes[index] & bit);
   editCells(empty.map((index) => ({
     index,
     value: 0,
