@@ -339,8 +339,13 @@ function renderBoard() {
   });
 }
 
+function selectedEmptyCells() {
+  return Array.from(selection).filter((index) => !clues[index] && !game.values[index]);
+}
+
 function renderControls() {
   const completed = isSolved();
+  const enteringNotes = notesMode || selection.size > 1;
   const filled = game.values.filter(Boolean).length;
   const emptyAtStart = clues.filter((number) => !number).length;
   progress.max = emptyAtStart;
@@ -349,9 +354,21 @@ function renderControls() {
   undoButton.disabled = completed || game.history.length === 0;
   eraseButton.disabled = completed || !Array.from(selection).some((index) => game.values[index] || game.notes[index]);
   notesButton.disabled = completed || selection.size > 1;
-  notesButton.setAttribute('aria-pressed', String(notesMode || selection.size > 1));
+  notesButton.setAttribute('aria-pressed', String(enteringNotes));
   checkButton.disabled = completed;
-  for (const button of keypad.children) button.disabled = completed;
+
+  const empty = enteringNotes ? selectedEmptyCells() : [];
+  Array.from(keypad.children).forEach((button, index) => {
+    button.disabled = completed;
+    if (!enteringNotes) {
+      button.removeAttribute('aria-pressed');
+      return;
+    }
+
+    const bit = 1 << index;
+    const hasNote = empty.some((cellIndex) => game.notes[cellIndex] & bit);
+    button.setAttribute('aria-pressed', String(hasNote));
+  });
 }
 
 function render() {
@@ -436,7 +453,7 @@ function enterDigit(digit, repeat = false) {
     return;
   }
 
-  const empty = Array.from(selection).filter((index) => !clues[index] && !game.values[index]);
+  const empty = selectedEmptyCells();
   const bit = 1 << (digit - 1);
   const remove = empty.every((index) => game.notes[index] & bit);
   editCells(empty.map((index) => ({
@@ -465,7 +482,7 @@ function erase() {
 function toggleNotes() {
   if (isSolved() || selection.size > 1) return;
   notesMode = !notesMode;
-  notesButton.setAttribute('aria-pressed', String(notesMode));
+  renderControls();
 }
 
 function checkPuzzle() {

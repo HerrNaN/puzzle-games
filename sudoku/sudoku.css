@@ -209,6 +209,10 @@
   font-weight: 650;
 }
 .keypad button:active { background: var(--selected); }
+.keypad button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--selected);
+}
 
 .edit-actions, .game-actions, .dialog-actions {
   display: grid;
@@ -298,7 +302,7 @@ dialog h2 { font-size: 1.7rem; }
 dialog p { color: var(--muted); line-height: 1.45; }
 
 @media (hover: hover) {
-  .keypad button:hover:enabled { background: var(--match); }
+  .keypad button:where(:hover:enabled) { background: var(--match); }
   .edit-actions button:hover:enabled, #new:hover, .dialog-actions button[value="cancel"]:hover { border-color: var(--accent); }
   #check:hover:enabled, .dialog-actions button[value="next"]:hover { background: var(--accent-strong); }
 }
