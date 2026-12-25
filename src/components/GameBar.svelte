@@ -38,41 +38,55 @@
 <style>
   .game-bar {
     display: grid;
-    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
   }
 
-  .game-info, .clock {
+  /* On compact layouts the save status is dropped and the clock sits beside
+     the difficulty picker. If storage is unavailable, a short "Not saving"
+     indicator replaces the clock without adding a row. */
+  .game-info { display: contents; }
+
+  .clock {
     display: flex;
     align-items: center;
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+    color: var(--muted);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
   }
-
-  .game-info { justify-content: space-between; }
+  .clock svg { width: 15px; height: 15px; }
 
   .difficulties {
     display: grid;
     gap: 2px;
-    padding: 3px;
+    padding: 2px;
     border: 1px solid var(--line);
     background: #ebece9;
-    border-radius: var(--radius);
+    border-radius: 8px;
   }
 
   .difficulties button {
-    min-height: 48px;
+    min-height: 38px;
     border: 0;
-    border-radius: 7px;
-    padding: 4px;
+    border-radius: 6px;
+    padding: 2px 1px;
     background: transparent;
     color: var(--muted);
-    font-size: .84rem;
+    font-size: .74rem;
     font-weight: 600;
+    line-height: 1.1;
   }
 
   .difficulties button span {
     display: block;
-    margin-top: 2px;
-    font-size: .75rem;
+    margin-top: 1px;
+    font-size: .64rem;
     font-weight: 400;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
@@ -82,23 +96,32 @@
     box-shadow: 0 1px 3px #17283d20;
   }
 
-  .clock {
-    gap: 5px;
-    padding-left: 8px;
-    color: var(--muted);
-    font-size: .88rem;
-    font-variant-numeric: tabular-nums;
+  .difficulties.wide-middle button {
+    font-size: clamp(.58rem, 2.6vw, .76rem);
+    padding-inline: 1px;
   }
-  .clock svg { width: 17px; height: 17px; }
-
-  .difficulties.wide-middle button { font-size: clamp(.72rem, 3.4vw, .9rem); padding-inline: 1px; }
-  .wide-middle button span { font-size: .73rem; }
+  .wide-middle button span { font-size: .62rem; }
 
   .save-state {
+    display: none;
     color: var(--muted);
-    font-size: .78rem;
-    line-height: 1.4;
+    font-size: .7rem;
+    line-height: 1.3;
   }
+  .save-state.unavailable {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0;
+    line-height: 0;
+    white-space: nowrap;
+  }
+  .save-state.unavailable::after {
+    content: 'Not saving';
+    font-size: .68rem;
+    line-height: 1;
+  }
+  .save-state.unavailable ~ .clock { display: none; }
   .save-state::before {
     content: '';
     display: inline-block;
@@ -112,7 +135,106 @@
   .save-state.unavailable::before { background: #a45d15; }
 
   @media (min-width: 760px) {
-    .game-bar { grid-column: 1; }
-    .save-state { font-size: .81rem; }
+    .game-bar {
+      grid-column: 1;
+      grid-template-columns: 1fr;
+      align-items: normal;
+      gap: 7px;
+    }
+    .game-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .clock {
+      grid-column: auto;
+      grid-row: auto;
+      gap: 5px;
+      padding-left: 8px;
+      font-size: .88rem;
+    }
+    .clock svg { width: 17px; height: 17px; }
+    .difficulties {
+      padding: 3px;
+      border-radius: var(--radius);
+    }
+    .difficulties button {
+      min-height: 48px;
+      padding: 4px;
+      border-radius: 7px;
+      font-size: .84rem;
+      line-height: normal;
+    }
+    .difficulties button span {
+      margin-top: 2px;
+      font-size: .75rem;
+      line-height: normal;
+    }
+    .difficulties.wide-middle button {
+      font-size: clamp(.72rem, 3.4vw, .9rem);
+    }
+    .wide-middle button span { font-size: .73rem; }
+    .save-state { display: block; font-size: .81rem; line-height: 1.4; }
+    .save-state.unavailable {
+      grid-column: auto;
+      grid-row: auto;
+      font-size: .81rem;
+      line-height: 1.4;
+      white-space: normal;
+    }
+    .save-state.unavailable::after { content: none; }
+    .save-state.unavailable ~ .clock { display: flex; }
+  }
+
+  @media (min-width: 760px) and (max-height: 820px) {
+    .game-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 8px;
+    }
+    .game-info { display: contents; }
+    .clock {
+      grid-column: 2;
+      grid-row: 1;
+      gap: 4px;
+      padding-left: 0;
+      font-size: .78rem;
+    }
+    .clock svg { width: 15px; height: 15px; }
+    .difficulties { padding: 2px; border-radius: 8px; }
+    .difficulties button {
+      min-height: 36px;
+      padding: 2px 1px;
+      border-radius: 6px;
+      font-size: .76rem;
+      line-height: 1.1;
+    }
+    .difficulties button span {
+      margin-top: 1px;
+      font-size: .65rem;
+      line-height: 1.1;
+    }
+    .difficulties.wide-middle button { font-size: .74rem; }
+    .wide-middle button span { font-size: .64rem; }
+    .save-state { display: none; }
+    .save-state.unavailable {
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+      font-size: 0;
+      line-height: 0;
+      white-space: nowrap;
+    }
+    .save-state.unavailable::after {
+      content: 'Not saving';
+      font-size: .68rem;
+      line-height: 1;
+    }
+    .save-state.unavailable ~ .clock { display: none; }
+  }
+
+  @media (min-width: 760px) and (max-height: 700px) {
+    .difficulties button { min-height: 30px; }
+    .difficulties button span { display: none; }
   }
 </style>

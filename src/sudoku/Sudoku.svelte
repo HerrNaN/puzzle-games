@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+  import CopyLink from '../components/CopyLink.svelte';
   import GameBar from '../components/GameBar.svelte';
+  import InfoDialog from '../components/InfoDialog.svelte';
   import Masthead from '../components/Masthead.svelte';
-  import PuzzleLink from '../components/PuzzleLink.svelte';
   import { isDifficulty, levels } from '../difficulty.ts';
   import type { Difficulty } from '../difficulty.ts';
   import { getCageInfo } from '../killer-sudoku/cages.ts';
@@ -35,6 +36,7 @@
   let feedback = $state({ message: '', tone: '' });
 
   const title = $derived(isKiller ? 'Killer Sudoku' : 'Sudoku');
+  const saveMessage = 'Progress is saved separately for each difficulty on this device.';
   const storagePrefix = $derived(isKiller ? 'puzzle-room:killer-sudoku:v1:' : 'puzzle-room:sudoku:v1:');
   const puzzle = $derived(games.get(level));
   const game = $derived(puzzle?.game);
@@ -51,8 +53,6 @@
   const cageInfo = $derived(currentCage && game && getCageInfo(currentCage, game.values));
   const completed = $derived(!!puzzle && isSolved(puzzle));
   const keypadDisabled = $derived(completed || (grouped && !enteringNotes));
-  const filled = $derived(game?.values.filter(Boolean).length);
-  const emptyAtStart = $derived(clues.filter((number) => !number).length);
   const canErase = $derived([...selection].some((index) => game?.values[index] || game?.notes[index]));
   const noteCells = $derived(puzzle && enteringNotes ? emptySelectedCells(puzzle, selection) : []);
   const difficultyOptions = $derived(levels.map((id) => ({
@@ -360,29 +360,43 @@
 <svelte:window onpagehide={pauseClockAndSave} onpageshow={startClock} />
 <svelte:head><title>{title} · Puzzle Room</title></svelte:head>
 
-<Masthead home />
-
-<main>
-  <div class={['intro', { killer: isKiller }]}>
-    <PuzzleLink {title} {link} />
-    {#if isKiller}
-      <p>Use 1–9 once per row, column and 3 × 3 box. Each dashed cage must add up to its small number, with no repeats.</p>
-    {:else}
-      <p>Fill every row, column, and 3 × 3 box with the numbers 1–9.</p>
-    {/if}
+<Masthead home label={title}>
+  <div class="masthead-actions">
+    <CopyLink {link} />
+    <InfoDialog
+      title={'How to play ' + title}
+      paragraphs={[
+        isKiller
+          ? 'Use 1–9 once per row, column and 3 × 3 box. Each dashed cage must add up to its small number, with no repeats.'
+          : 'Fill every row, column, and 3 × 3 box with the numbers 1–9.',
+        'Drag across cells to select multiple. Tap one cell to end the selection. Use arrows to move, Shift + arrows to select, 1–9 to enter digits and N to toggle notes.',
+      ]}
+      note={storageAvailable ? saveMessage : 'Progress can’t be saved on this device.'}
+    />
   </div>
+</Masthead>
 
+<main class="puzzle-page">
   {#if game}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions (shortcuts also work from the keypad and other controls) -->
     <section class="game" aria-label={title + ' game'} onkeydown={handleKey}>
-      <GameBar
-        levels={difficultyOptions}
-        active={level}
-        onselect={(difficulty) => { if (difficulty !== level) activateGame(difficulty); }}
-        {storageAvailable}
-        saveMessage="Progress is saved separately for each difficulty on this device."
-        {time}
-      />
+      <div class="top-bar">
+        <GameBar
+          levels={difficultyOptions}
+          active={level}
+          onselect={(difficulty) => { if (difficulty !== level) activateGame(difficulty); }}
+          {storageAvailable}
+          {saveMessage}
+          {time}
+        />
+        <div class="action-area">
+          <div class="game-actions">
+            <button id="check" type="button" disabled={completed} onclick={checkPuzzle}>Check puzzle</button>
+            <button id="new" type="button" onclick={() => { if (newDialog) { newDialog.returnValue = ''; newDialog.showModal(); } }}>New puzzle</button>
+          </div>
+          <p id="feedback" role="status" data-tone={feedback.tone}>{feedback.message}</p>
+        </div>
+      </div>
 
       <div
         bind:this={board}
@@ -391,7 +405,6 @@
         role="grid" tabindex="-1"
         aria-multiselectable="true"
         aria-label={title + ' board'}
-        aria-describedby="keyboard-help"
         onpointermove={extendDrag}
         onpointerup={endDrag}
         onlostpointercapture={releaseDrag}
@@ -477,21 +490,6 @@
             Notes
           </button>
         </div>
-
-        <div class="progress">
-          <div class="progress-label">
-            <label for="progress">Cells filled</label>
-            <span id="progress-count">{filled} / {emptyAtStart}</span>
-          </div>
-          <progress id="progress" value={filled} max={emptyAtStart}></progress>
-        </div>
-
-        <div class="game-actions">
-          <button id="check" type="button" disabled={completed} onclick={checkPuzzle}>Check puzzle</button>
-          <button id="new" type="button" onclick={() => { if (newDialog) { newDialog.returnValue = ''; newDialog.showModal(); } }}>New puzzle</button>
-        </div>
-        <p id="feedback" role="status" data-tone={feedback.tone}>{feedback.message}</p>
-        <p id="keyboard-help" class="keyboard-help">Drag across cells to select multiple. Tap one cell to end the selection. Use arrows to move, Shift + arrows to select, 1–9 to enter digits and N to toggle notes.</p>
       </div>
     </section>
   {/if}
@@ -511,19 +509,58 @@
 </dialog>
 
 <style>
-  .intro.killer {
-    --puzzle-title-size: clamp(1.95rem, 9.3vw, 4.65rem);
-    --puzzle-copy-flex: none;
+  .game {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
+
+  .top-bar {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .action-area {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #feedback:empty { display: block; }
 
   .board {
     display: grid;
+    flex: none;
+    width: 100%;
+    margin-top: auto;
     grid-template-rows: repeat(9, minmax(0, 1fr));
     aspect-ratio: 1;
     border: 2px solid var(--grid-edge);
     overflow: hidden;
     touch-action: pinch-zoom;
     background: var(--surface);
+  }
+
+  .controls {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: auto;
+  }
+
+  #feedback {
+    margin: 0;
+    height: 1.35em;
+    font-size: .75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .board-row {
@@ -642,35 +679,89 @@
 
 .keypad.notes-mode button { font-style: italic; }
 
-  .progress {
-    display: grid;
-    gap: 7px;
-    margin-top: 3px;
-  }
-
-  progress {
-    display: block;
-    width: 100%;
-    height: 6px;
-    appearance: none;
-    background: #e0e5ed;
-    border: 0;
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  progress::-webkit-progress-bar { background: #e0e5ed; }
-  progress::-webkit-progress-value { background: var(--accent); border-radius: 8px; }
-  progress::-moz-progress-bar { background: var(--accent); border-radius: 8px; }
-
   @media (hover: hover) {
     .keypad button:where(:hover:enabled) { background: var(--match); }
     #new:hover { border-color: var(--accent); }
   }
 
+  @media (max-width: 759px) and (max-height: 700px) {
+    .controls .cage-info { display: none; }
+  }
+
   @media (min-width: 760px) {
-    .board { grid-column: 1; }
+    .game {
+      display: grid;
+      flex: none;
+      overflow: visible;
+      gap: 12px;
+    }
+    .top-bar { grid-column: 1; grid-row: 1; gap: 12px; }
+    .action-area { gap: 4px; }
+    .board { grid-column: 1; grid-row: 2; width: auto; margin-top: 0; }
+    .controls {
+      grid-column: 2;
+      grid-row: 2;
+      gap: 14px;
+      max-height: 530px;
+      overflow: hidden;
+      align-self: center;
+      margin-bottom: 0;
+    }
     .keypad { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .keypad button { min-height: 46px; }
+    #feedback { font-size: .83rem; line-height: 1.35; height: 1.35em; }
+  }
+
+  @media (min-width: 760px) and (max-height: 820px) {
+    .game, .top-bar { gap: 6px; }
+  }
+
+  @media (min-width: 760px) and (max-height: 720px) {
+    main.puzzle-page { margin-block: 2px 4px; }
+    .game, .top-bar { gap: 4px; }
+    .controls { max-height: min(530px, calc(100dvh - 172px)); }
+  }
+
+  @media (min-width: 760px) and (max-height: 700px) {
+    main.puzzle-page { margin-block: 0 2px; }
+    .game, .top-bar { gap: 2px; }
+    .action-area { gap: 1px; }
+    #feedback { font-size: .78rem; }
+  }
+
+  @media (min-width: 760px) and (max-height: 560px) {
+    main.puzzle-page { margin-block: 4px; }
+    .game {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: auto minmax(250px, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 6px 12px;
+      align-items: center;
+    }
+    .board {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: auto;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 1;
+      align-self: center;
+    }
+    .top-bar { grid-column: 2; grid-row: 1; gap: 6px; align-self: start; }
+    .controls .cage-info { display: none; }
+    .controls {
+      grid-column: 2;
+      grid-row: 2;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+      align-self: stretch;
+      margin-bottom: 0;
+      gap: 4px;
+      padding: 4px 10px;
+      overflow-y: auto;
+    }
   }
 
   .candidates[hidden] { display: none; }

@@ -21,7 +21,16 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+html, body { height: 100%; }
+
 body { margin: 0; }
+
+#app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
 button {
   color: inherit;
@@ -49,8 +58,19 @@ svg {
 }
 
 main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   width: min(100% - 32px, 530px);
   margin: 20px auto 28px;
+}
+
+main.puzzle-page {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 24px, 530px);
+  margin-block: 6px;
 }
 
 .intro { margin-bottom: 18px; }
@@ -64,16 +84,15 @@ h1, h2 {
 
 h1 { font-size: var(--puzzle-title-size, clamp(2.6rem, 11vw, 3.65rem)); line-height: 1; }
 
-.intro p {
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: .88rem;
-  line-height: 1.5;
-}
-
 .title-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.masthead-actions {
+  display: flex;
   align-items: center;
   gap: 8px;
 }
@@ -128,7 +147,7 @@ h1 { font-size: var(--puzzle-title-size, clamp(2.6rem, 11vw, 3.65rem)); line-hei
   color: white;
 }
 
-#feedback, .keyboard-help {
+#feedback {
   margin: 0;
   font-size: .83rem;
   line-height: 1.5;
@@ -137,7 +156,6 @@ h1 { font-size: var(--puzzle-title-size, clamp(2.6rem, 11vw, 3.65rem)); line-hei
 #feedback:empty { display: none; }
 #feedback[data-tone="error"] { color: var(--error); }
 #feedback[data-tone="success"] { color: #236942; font-weight: 650; }
-.keyboard-help { color: var(--muted); }
 
 dialog {
   width: min(100% - 32px, 360px);
@@ -158,9 +176,12 @@ dialog p { color: var(--muted); line-height: 1.45; }
 
 @media (min-width: 760px) {
   main { width: min(100% - 64px, 940px); margin-block: 34px 40px; }
+  main.puzzle-page {
+    width: min(100% - 64px, 940px);
+    margin-block: 12px 16px;
+  }
   h1 { font-size: var(--puzzle-title-size, 4.65rem); }
   .intro { margin-bottom: 24px; }
-  .intro p { font-size: .98rem; }
 
   .game {
     grid-template-columns: minmax(0, 530px) minmax(270px, 1fr);

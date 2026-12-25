@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
+  import CopyLink from '../components/CopyLink.svelte';
   import GameBar from '../components/GameBar.svelte';
+  import InfoDialog from '../components/InfoDialog.svelte';
   import Masthead from '../components/Masthead.svelte';
-  import PuzzleLink from '../components/PuzzleLink.svelte';
   import { isDifficulty, nonogramLevels as levels } from '../difficulty.ts';
   import type { Difficulty } from '../difficulty.ts';
   import { updatePuzzleLink } from '../puzzle-link.ts';
@@ -24,6 +25,7 @@
   };
   const collectionIds: CollectionChoice[] = ['', ...Object.keys(collections) as CollectionId[]];
   const levelLabels = { easy: 'Easy · 5×5', medium: 'Medium · 10×10', hard: 'Hard · 15×15' };
+  const saveMessage = 'Progress is saved for each picture on this device.';
   const prefix = 'puzzle-room:nonogram:v1:';
   const games = new Map<string, Game>();
   const lastPicture: Record<(typeof levels)[number], number> = { easy: 1, medium: 1, hard: 1 };
@@ -385,11 +387,22 @@
 <svelte:window onpagehide={pause} onpageshow={startTimer} />
 <svelte:head><title>Nonogram · Puzzle Room</title></svelte:head>
 
-<Masthead home>
-  <button id="browse" type="button" aria-haspopup="dialog" onclick={() => collectionDialog?.showModal()}>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
-    Collections
-  </button>
+<Masthead home label="Nonogram">
+  <div class="masthead-actions">
+    <button id="browse" type="button" aria-label="Collections" aria-haspopup="dialog" onclick={() => collectionDialog?.showModal()}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+      <span class="browse-label">Collections</span>
+    </button>
+    <CopyLink {link} />
+    <InfoDialog
+      title="How to play Nonogram"
+      paragraphs={[
+        'The numbers give each filled group’s length in order. Leave at least one blank between groups.',
+        'Tap or drag to draw. Use arrows to move, Space to fill, X to cross and Delete to erase.',
+      ]}
+      note={storageAvailable ? saveMessage : 'Progress can’t be saved on this device.'}
+    />
+  </div>
 </Masthead>
 
 {#snippet clue(line: Line, direction: 'row' | 'column', current: boolean)}
@@ -399,27 +412,24 @@
   </div>
 {/snippet}
 
-<main>
-  <div class="intro">
-    <PuzzleLink title="Nonogram" {link} />
-    {#if theme}
-      <div class="theme">
-        <PictureCanvas rows={theme.cover} />
-        <div>
-          <h2 id="theme-title">{theme.title}</h2>
-          <p id="theme-description">{theme.description}</p>
-          <div id="art-credit">
-            {#if source?.url}
-              <a href={source.url}>{source.credit}</a>
-              {#if source.licenseUrl} · <a href={source.licenseUrl}>{source.license}</a>{/if}
-            {:else}
-              {source?.credit}
-            {/if}
-          </div>
+<main class="puzzle-page">
+  {#if theme}
+    <div class="theme">
+      <PictureCanvas rows={theme.cover} />
+      <div>
+        <h2 id="theme-title">{theme.title}</h2>
+        <p id="theme-description">{theme.description}</p>
+        <div id="art-credit">
+          {#if source?.url}
+            <a href={source.url}>{source.credit}</a>
+            {#if source.licenseUrl} · <a href={source.licenseUrl}>{source.license}</a>{/if}
+          {:else}
+            {source?.credit}
+          {/if}
         </div>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 
   {#if game}
     <section class={['game', { revealing }]} aria-label="Nonogram game">
@@ -428,14 +438,14 @@
         active={level}
         onselect={selectDifficulty}
         {storageAvailable}
-        saveMessage="Progress is saved for each picture on this device."
+        {saveMessage}
         {time}
         wideMiddle
       />
 
       <div class="picture-area" style:--gutter={size === 5 ? '24%' : '18%'}>
         <div bind:this={board} id="board" class="pic-grid" role="grid" tabindex="-1" aria-label="Nonogram"
-          aria-describedby="keyboard-help" data-size={size} style:--size={size}
+          data-size={size} style:--size={size}
           inert={game.solved} hidden={game.solved && !revealing}
           onpointerdown={startStroke} onpointermove={moveStroke} onpointerup={endStroke}
           onlostpointercapture={releaseStroke} onkeydown={handleKey}
@@ -504,32 +514,32 @@
             onclick={() => { if (resetDialog) { resetDialog.returnValue = ''; resetDialog.showModal(); } }}>Reset puzzle</button>
           <button id="next" type="button" class={{ primary: game.solved }} onclick={nextPicture}>Next picture</button>
         </div>
-        <p id="feedback" role="status" data-tone={feedback.tone}>{feedback.message}</p>
-        <div class="collection">
-          <div class="progress-label">
-            <h2 id="gallery-title">{collection ? collections[collection].title : 'Pictures'}</h2>
-            <span id="count">{count}</span>
-          </div>
-          <div id="gallery" class={{ themed: Boolean(collection) }} role="group" aria-label="Choose a picture">
-            {#each items as item, index (item)}
-              {const entry = $derived(loadPicture(item.difficulty, item.id))}
-              {const started = $derived(!entry.solved && entry.marks.some(Boolean))}
-              {const label = $derived(item.difficulty + ' picture ' + (index + 1) +
-                (entry.solved ? ', solved, ' + item.picture.name : started ? ', in progress' : ''))}
-              <button type="button" class={{ started }} aria-current={isCurrent(item)} aria-label={label}
-                onclick={() => activate(item.difficulty, item.id)}>
-                {#if entry.solved}
-                  <PictureCanvas rows={item.picture.rows} />
-                {:else}
-                  {index + 1}
-                {/if}
-                {#if collection}<small>{item.picture.rows.length}×{item.picture.rows.length}</small>{/if}
-              </button>
-            {/each}
+        <div class="controls-more">
+          <p id="feedback" role="status" data-tone={feedback.tone}>{feedback.message}</p>
+          <div class="collection">
+            <div class="progress-label">
+              <h2 id="gallery-title">{collection ? collections[collection].title : 'Pictures'}</h2>
+              <span id="count">{count}</span>
+            </div>
+            <div id="gallery" class={{ themed: Boolean(collection) }} role="group" aria-label="Choose a picture">
+              {#each items as item, index (item)}
+                {const entry = $derived(loadPicture(item.difficulty, item.id))}
+                {const started = $derived(!entry.solved && entry.marks.some(Boolean))}
+                {const label = $derived(item.difficulty + ' picture ' + (index + 1) +
+                  (entry.solved ? ', solved, ' + item.picture.name : started ? ', in progress' : ''))}
+                <button type="button" class={{ started }} aria-current={isCurrent(item)} aria-label={label}
+                  onclick={() => activate(item.difficulty, item.id)}>
+                  {#if entry.solved}
+                    <PictureCanvas rows={item.picture.rows} />
+                  {:else}
+                    {index + 1}
+                  {/if}
+                  {#if collection}<small>{item.picture.rows.length}×{item.picture.rows.length}</small>{/if}
+                </button>
+              {/each}
+            </div>
           </div>
         </div>
-        <p class="keyboard-help">The numbers give each filled group’s length in order. Leave at least one blank between groups.</p>
-        <p id="keyboard-help" class="keyboard-help" hidden={game.solved}>Tap or drag to draw. Use arrows to move, Space to fill, X to cross and Delete to erase.</p>
       </div>
     </section>
   {/if}
@@ -565,17 +575,45 @@
 </dialog>
 
 <style>
-  .intro {
-    --puzzle-title-size: clamp(2rem, 10.4vw, 4.65rem);
-    --puzzle-copy-flex: none;
+  .game {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .picture-area {
     display: grid;
+    flex: none;
     grid-column: 1;
+    width: 100%;
     container-type: inline-size;
     background: var(--surface);
   }
+
+  .controls {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .controls-more {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    gap: 8px;
+    padding-bottom: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .edit-actions, .game-actions { flex: none; }
+  #feedback { font-size: .78rem; line-height: 1.35; }
 
   .pic-grid, #reveal {
     grid-area: 1 / 1;
@@ -701,24 +739,24 @@
     66%, 100% { opacity: 1; }
     100% { top: 11%; left: 17%; width: 66%; }
   }
-  .collection { border-top: 1px solid var(--line); padding-top: 12px; }
-  .collection h2 { font-size: 1.55rem; color: var(--ink); }
+  .collection { border-top: 1px solid var(--line); padding-top: 8px; }
+  .collection h2 { font-size: 1.3rem; color: var(--ink); }
   #gallery {
-    margin-top: 10px;
+    margin-top: 6px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
+    gap: 5px;
   }
   #gallery button {
     position: relative;
-    min-height: 48px;
+    min-height: 38px;
     display: grid;
     place-items: center;
     background: var(--paper);
     color: var(--muted);
     border: 1px solid var(--line);
     border-radius: 7px;
-    font-size: .9rem;
+    font-size: .82rem;
     font-weight: 600;
   }
   #gallery button[aria-current="true"] {
@@ -739,8 +777,14 @@
   }
   #gallery button:hover { border-color: var(--accent); }
   .game-actions {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .game-actions button {
+    padding-inline: 2px;
+    font-size: .76rem;
+    line-height: 1.15;
   }
   #next { border-color: var(--accent); color: var(--accent-strong); }
   #next.primary { background: var(--accent); color: white; }
@@ -750,7 +794,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 44px;
+    min-height: 36px;
     padding: 0;
     color: var(--accent-strong);
     background: transparent;
@@ -762,10 +806,11 @@
   #browse:hover { text-decoration: underline; }
 
   .theme {
-    display: flex;
+    display: none;
+    flex: none;
     align-items: center;
     gap: 12px;
-    margin-top: 14px;
+    margin-bottom: 12px;
   }
   .theme h2 { font-size: 1.4rem; }
   .theme p { margin: 2px 0; font-size: .85rem; line-height: 1.35; }
@@ -805,6 +850,99 @@
   #gallery.themed button { min-height: 64px; grid-template-rows: 36px 18px; }
   #gallery.themed .started::after { top: 8px; right: 8px; }
   #gallery small { font-size: .71rem; font-weight: 500; }
+  @media (min-width: 760px) {
+    .theme { display: flex; }
+    .theme h2 { font-size: 1.25rem; }
+    .game {
+      display: grid;
+      flex: none;
+      overflow: visible;
+      gap: 12px;
+    }
+    .controls {
+      grid-column: 2;
+      grid-row: 2;
+      gap: 14px;
+      max-height: 530px;
+      overflow: hidden;
+    }
+    .controls-more {
+      align-content: normal;
+      gap: 12px;
+      padding-bottom: 0;
+    }
+    .game-actions {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .game-actions button {
+      padding-inline: 4px;
+      font-size: .86rem;
+      line-height: normal;
+    }
+    .collection { padding-top: 10px; }
+    .collection h2 { font-size: 1.55rem; }
+    #gallery { margin-top: 8px; gap: 7px; }
+    #gallery button { min-height: 48px; font-size: .9rem; }
+    #browse { min-height: 44px; }
+    #feedback { font-size: .83rem; line-height: 1.5; }
+  }
+
+  @media (min-width: 760px) and (max-height: 860px) {
+    .theme { display: none; }
+  }
+
+  @media (min-width: 760px) and (max-height: 720px) {
+    main.puzzle-page { margin-block: 2px 4px; }
+    .controls { max-height: min(530px, calc(100dvh - 172px)); }
+  }
+
+  @media (min-width: 760px) and (max-height: 680px) {
+    .controls { max-height: min(530px, calc(100dvh - 130px)); }
+  }
+
+  @media (min-width: 760px) and (max-height: 560px) {
+    main.puzzle-page { margin-block: 4px; }
+    #browse { min-height: 36px; }
+    .game {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: auto minmax(250px, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 6px 12px;
+      align-items: center;
+    }
+    .picture-area {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: auto;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 1;
+      align-self: center;
+    }
+    .game > :global(.game-bar) { grid-column: 2; grid-row: 1; align-self: start; }
+    .controls {
+      grid-column: 2;
+      grid-row: 2;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+      align-self: stretch;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+    .controls-more { gap: 8px; }
+    .collection h2 { font-size: 1.3rem; }
+    #gallery button { min-height: 38px; }
+  }
+
+  @media (max-width: 340px) {
+    #browse { width: 36px; padding: 0; justify-content: center; gap: 0; }
+    .browse-label { display: none; }
+  }
+
   @media (max-width: 380px) {
     #collection-list button { padding: 10px; gap: 4px 7px; }
     #collection-list :global(canvas) { width: 27px; }
