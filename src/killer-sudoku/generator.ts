@@ -1,4 +1,6 @@
-'use strict';
+import type { Difficulty } from '../difficulty.ts';
+import type { Cage } from './cages.ts';
+import { bitCounts, positions, shuffle, solveSudoku, sudokuRandom, units } from '../sudoku/generator.ts';
 
 const cageSettings = {
   easy: { count: 39, maxSize: 4 },
@@ -6,8 +8,8 @@ const cageSettings = {
   hard: { count: 32, maxSize: 5 },
 };
 
-const adjacentPairs = [];
-const neighbors = positions.map(() => []);
+const adjacentPairs: [number, number][] = [];
+const neighbors: number[][] = positions.map(() => []);
 for (const index of positions) {
   if (index % 9 < 8) adjacentPairs.push([index, index + 1]);
   if (index < 72) adjacentPairs.push([index, index + 9]);
@@ -17,7 +19,7 @@ for (const [left, right] of adjacentPairs) {
   neighbors[right].push(left);
 }
 
-function joinCages(first, second, solution, maxSize) {
+function joinCages(first: Cage, second: Cage, solution: number[], maxSize: number) {
   if (first === second || first.cells.length + second.cells.length > maxSize) return null;
   const cells = first.cells.concat(second.cells);
   if (new Set(cells.map((index) => solution[index])).size !== cells.length) return null;
@@ -26,16 +28,17 @@ function joinCages(first, second, solution, maxSize) {
 
 // Match opposite colors of a checkerboard. There are 40 odd squares and
 // 41 even ones, so the one unmatched square must join a neighboring pair.
-function partitionCages(solution, random) {
-  const partners = new Map();
+function partitionCages(solution: number[], random: () => number) {
+  const partners = new Map<number, number>();
   const choices = neighbors.map((cells) => shuffle(cells.slice(), random));
 
   // If a neighbor is taken, try moving its partner to a different square.
-  function pair(odd, visited) {
+  function pair(odd: number, visited: Set<number>): boolean {
     for (const even of choices[odd]) {
       if (visited.has(even)) continue;
       visited.add(even);
-      if (!partners.has(even) || pair(partners.get(even), visited)) {
+      const partner = partners.get(even);
+      if (partner === undefined || pair(partner, visited)) {
         partners.set(even, odd);
         return true;
       }
@@ -48,13 +51,14 @@ function partitionCages(solution, random) {
     if (!pair(odd, new Set())) return null;
   }
   const extra = positions.find((index) => index % 2 === 0 && !partners.has(index));
+  if (extra === undefined) return null;
   const cages = Array.from(partners, ([even, odd]) => ({
     cells: [even, odd],
     sum: solution[even] + solution[odd],
   }));
   for (const neighbor of choices[extra]) {
     const cage = cages.find((entry) => entry.cells.includes(neighbor));
-    if (cage.cells.some((index) => solution[index] === solution[extra])) continue;
+    if (!cage || cage.cells.some((index) => solution[index] === solution[extra])) continue;
     cage.cells.push(extra);
     cage.sum += solution[extra];
     return cages;
@@ -63,7 +67,7 @@ function partitionCages(solution, random) {
 }
 
 // A digit set fits a cage only if it has the right size and total.
-const cageSets = Array.from({ length: 6 }, () => Array.from({ length: 46 }, () => []));
+const cageSets: number[][][] = Array.from({ length: 6 }, () => Array.from({ length: 46 }, () => []));
 for (let mask = 1; mask < 512; mask++) {
   const size = bitCounts[mask];
   if (size > 5) continue;
@@ -74,12 +78,12 @@ for (let mask = 1; mask < 512; mask++) {
   cageSets[size][sum].push(mask);
 }
 
-function restrictCage(cage, candidates) {
+function restrictCage(cage: Cage, candidates: Uint16Array) {
   const { cells, sum } = cage;
   const allowed = new Uint16Array(cells.length);
 
   // Only keep digits that can participate in a complete assignment.
-  function assign(offset, remaining) {
+  function assign(offset: number, remaining: number): boolean {
     if (!remaining) return true;
     let options = candidates[cells[offset]] & remaining;
     let found = false;
@@ -104,7 +108,7 @@ function restrictCage(cage, candidates) {
   return changed;
 }
 
-function restrictUnit(unit, candidates) {
+function restrictUnit(unit: number[], candidates: Uint16Array) {
   let fixed = 0;
   let seen = 0;
   let repeated = 0;
@@ -131,7 +135,7 @@ function restrictUnit(unit, candidates) {
 
 // Starting with every digit possible, eliminate only impossible choices.
 // Reaching one candidate per cell proves uniqueness without guessing.
-function deduceGrid(cages) {
+function deduceGrid(cages: Cage[]) {
   // The unaccounted cells of a row, column or box add to 45 minus
   // the sums of all cages contained entirely inside it.
   const constraints = cages.slice();
@@ -161,14 +165,14 @@ function deduceGrid(cages) {
   return candidates;
 }
 
-function isDeducible(cages) {
+function isDeducible(cages: Cage[]) {
   return deduceGrid(cages).every((mask) => bitCounts[mask] === 1);
 }
 
 // Merging can only increase cage sizes. Keep the merge only if the
 // remaining sums still force every digit.
-function combineCages(cages, solution, settings, random) {
-  const groups = [];
+function combineCages(cages: Cage[], solution: number[], settings: { count: number; maxSize: number }, random: () => number) {
+  const groups: Cage[] = [];
   for (const cage of cages) {
     for (const index of cage.cells) groups[index] = cage;
   }
@@ -187,9 +191,9 @@ function combineCages(cages, solution, settings, random) {
   return cages;
 }
 
-function generateKillerSudoku(seed, difficulty) {
+export function generateKillerSudoku(seed: string, difficulty: Difficulty) {
   const random = sudokuRandom('killer:' + difficulty + ':' + seed);
-  const solution = Array(81).fill(0);
+  const solution = Array<number>(81).fill(0);
   solveSudoku(solution, random);
   let cages;
   do {
@@ -197,5 +201,5 @@ function generateKillerSudoku(seed, difficulty) {
   } while (!cages || !isDeducible(cages));
   cages = combineCages(cages, solution, cageSettings[difficulty], random);
   for (const cage of cages) cage.cells.sort((a, b) => a - b);
-  return { clues: Array(81).fill(0), solution, cages };
+  return { clues: Array<number>(81).fill(0), solution, cages };
 }

@@ -1,7 +1,7 @@
-'use strict';
+import type { Difficulty } from '../difficulty.ts';
 
 // Seeded links depend on both the random sequence and the order of the search.
-function sudokuRandom(seed) {
+export function sudokuRandom(seed: string) {
   let state = 2166136261;
   for (let index = 0; index < seed.length; index++) {
     state = Math.imul(state ^ seed.charCodeAt(index), 16777619);
@@ -16,7 +16,7 @@ function sudokuRandom(seed) {
   };
 }
 
-function shuffle(items, random) {
+export function shuffle<T>(items: T[], random: () => number) {
   for (let index = items.length - 1; index > 0; index--) {
     const other = Math.floor(random() * (index + 1));
     [items[index], items[other]] = [items[other], items[index]];
@@ -24,8 +24,8 @@ function shuffle(items, random) {
   return items;
 }
 
-const positions = Array.from({ length: 81 }, (_, index) => index);
-const units = Array.from({ length: 27 }, () => []);
+export const positions = Array.from({ length: 81 }, (_, index) => index);
+export const units: number[][] = Array.from({ length: 27 }, () => []);
 const memberships = positions.map((index) => {
   const row = Math.floor(index / 9);
   const column = index % 9;
@@ -36,12 +36,12 @@ const memberships = positions.map((index) => {
 });
 
 // Each bit stands for one digit from 1 to 9.
-const bitCounts = new Uint8Array(512);
+export const bitCounts = new Uint8Array(512);
 for (let mask = 1; mask < bitCounts.length; mask++) {
   bitCounts[mask] = 1 + bitCounts[mask & (mask - 1)];
 }
 
-function usedDigits(board) {
+function usedDigits(board: number[]) {
   const used = new Uint16Array(27);
   for (const index of positions) {
     if (!board[index]) continue;
@@ -51,14 +51,14 @@ function usedDigits(board) {
   return used;
 }
 
-function availableDigits(used, index) {
+function availableDigits(used: Uint16Array, index: number) {
   const [row, column, box] = memberships[index];
   return 511 & ~(used[row] | used[column] | used[box]);
 }
 
 // With a random source, build one full grid. Otherwise count up to two
 // solutions, restoring the input after each branch.
-function solveSudoku(board, random) {
+export function solveSudoku(board: number[], random?: () => number) {
   const used = usedDigits(board);
   let solutions = 0;
 
@@ -105,10 +105,10 @@ function solveSudoku(board, random) {
   return solutions;
 }
 
-function rateSudoku(clues) {
+function rateSudoku(clues: number[]): Difficulty {
   const board = clues.slice();
   const candidates = new Uint16Array(81);
-  let rating = 'easy';
+  let rating: Difficulty = 'easy';
 
   // Easy needs only cells with one candidate. Medium also needs digits
   // with only one possible position in a row, column or box.
@@ -146,13 +146,13 @@ function rateSudoku(clues) {
   return rating;
 }
 
-function generateSudoku(seed, difficulty) {
+export function generateSudoku(seed: string, difficulty: Difficulty) {
   const random = sudokuRandom(seed);
   const target = { easy: 40, medium: 33, hard: 27 }[difficulty];
   if (!target) throw new RangeError('Unknown difficulty');
 
   while (true) {
-    const solution = Array(81).fill(0);
+    const solution = Array<number>(81).fill(0);
     solveSudoku(solution, random);
     const clues = solution.slice();
     let remaining = 81;
