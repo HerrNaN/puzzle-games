@@ -2,12 +2,12 @@
   import type { Snippet } from 'svelte';
   import { pageHref } from '../router.ts';
 
-  let { home = false, children }: { home?: boolean; children?: Snippet } = $props();
+  let { home = false, label = 'Puzzle Room', children }: { home?: boolean; label?: string; children?: Snippet } = $props();
 </script>
 
 {#snippet brand()}
   <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-  Puzzle Room
+  {label}
 {/snippet}
 
 <header class="masthead">
@@ -22,13 +22,13 @@
 </header>
 
 <style>
-  .masthead { border-bottom: 1px solid var(--line); }
+  .masthead { position: relative; border-bottom: 1px solid var(--line); }
 
   .masthead-inner {
     max-width: 1040px;
-    min-height: 60px;
+    min-height: 48px;
     margin-inline: auto;
-    padding: 10px 16px;
+    padding: 6px 16px;
     display: flex;
     gap: 12px;
     align-items: center;
@@ -43,7 +43,7 @@
     text-decoration: none;
     white-space: nowrap;
     font-family: Georgia, serif;
-    font-size: 1.18rem;
+    font-size: 1.08rem;
     font-weight: bold;
     letter-spacing: -.025em;
   }
@@ -62,7 +62,19 @@
   .brand-mark i:last-child { opacity: .5; }
 
   @media (min-width: 760px) {
-    .masthead-inner { padding-inline: 32px; min-height: 66px; }
-    .wordmark { font-size: 1.35rem; }
+    .masthead-inner { padding-inline: 32px; min-height: 58px; }
+    .wordmark { font-size: 1.3rem; }
+  }
+
+  @media (min-width: 760px) and (max-height: 820px) {
+    .masthead-inner { min-height: 46px; padding-block: 4px; }
+  }
+
+  @media (min-width: 760px) and (max-height: 720px) {
+    .masthead-inner { padding-block: 2px; }
+  }
+
+  @media (min-width: 760px) and (max-height: 700px) {
+    .masthead-inner { min-height: 38px; padding-block: 1px; }
   }
 </style>
