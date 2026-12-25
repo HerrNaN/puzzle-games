@@ -40,7 +40,7 @@
   const game = $derived(puzzle?.game);
   const clues = $derived(puzzle?.clues ?? []);
   const grouped = $derived(selection.size > 1);
-  const enteringNotes = $derived(notesMode || grouped);
+  const enteringNotes = $derived(notesMode);
   const activeRow = $derived(Math.floor(selected / 9));
   const activeColumn = $derived(selected % 9);
   const currentValue = $derived(clues?.[selected] || game?.values[selected]);
@@ -265,7 +265,7 @@
   }
 
   function toggleNotes() {
-    if (completed || grouped) return;
+    if (completed) return;
     notesMode = !notesMode;
   }
 
@@ -451,7 +451,7 @@
             <span id="cage-remaining" class={{ conflict: cageInfo.conflict }}>{cageInfo.message}</span>
           </div>
         {/if}
-        <div class="keypad" id="keypad" role="group" aria-label="Enter a number">
+        <div class="keypad" id="keypad" class:notes-mode={enteringNotes} role="group" aria-label="Enter a number">
           {#each digits as digit}
             <button type="button" disabled={completed} onclick={() => playDigit(digit)}
               aria-pressed={enteringNotes ? noteCells.some((index) => game.notes[index] & (1 << (digit - 1))) : undefined}>
@@ -468,7 +468,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 14 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-7 7H9zM8 10l8 6M13 19h8"/></svg>
             Erase
           </button>
-          <button id="notes" type="button" aria-pressed={enteringNotes} title="Toggle notes (N)" disabled={completed || grouped} onclick={toggleNotes}>
+          <button id="notes" type="button" aria-pressed={enteringNotes} title="Toggle notes (N)" disabled={completed} onclick={toggleNotes}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6 4 4M5 19l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L10 18z"/></svg>
             Notes
           </button>
@@ -487,7 +487,7 @@
           <button id="new" type="button" onclick={() => { if (newDialog) { newDialog.returnValue = ''; newDialog.showModal(); } }}>New puzzle</button>
         </div>
         <p id="feedback" role="status" data-tone={feedback.tone}>{feedback.message}</p>
-        <p id="keyboard-help" class="keyboard-help">Drag across cells to add notes together. Tap one cell to end the selection. Use arrows to move, Shift + arrows to select, 1–9 to enter digits and N to toggle notes.</p>
+        <p id="keyboard-help" class="keyboard-help">Drag across cells to select multiple. Tap one cell to end the selection. Use arrows to move, Shift + arrows to select, 1–9 to enter digits and N to toggle notes.</p>
       </div>
     </section>
   {/if}
@@ -635,6 +635,8 @@
   }
 
   #notes[aria-pressed="true"]:disabled { opacity: 1; }
+
+.keypad.notes-mode button { font-style: italic; }
 
   .progress {
     display: grid;
