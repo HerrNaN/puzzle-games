@@ -141,9 +141,17 @@ export function enterDigit(puzzle: Puzzle, digit: number, selection: ReadonlySet
   const { game } = puzzle;
   if (isSolved(puzzle)) return game;
 
-  if (!notesMode && selection.size === 1) {
-    const value = game.values[selected] === digit ? 0 : digit;
-    return applyEdits(puzzle, [{ index: selected, value, notes: 0 }]);
+  if (!notesMode) {
+    if (selection.size === 1) {
+      const value = game.values[selected] === digit ? 0 : digit;
+      return applyEdits(puzzle, [{ index: selected, value, notes: 0 }]);
+    }
+    // Multi-select without notes: fill the digit in all empty selected cells.
+    return applyEdits(puzzle, emptySelectedCells(puzzle, selection).map((index) => ({
+      index,
+      value: digit,
+      notes: 0,
+    })));
   }
 
   const empty = emptySelectedCells(puzzle, selection);
