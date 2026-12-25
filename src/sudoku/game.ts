@@ -39,7 +39,8 @@ export function puzzleFor(difficulty: Difficulty, seed: string, isKiller: boolea
   const match = /^classic-([1-5])$/.exec(seed);
   if (!match) return generateSudoku(seed, difficulty);
 
-  const original = classicPuzzles[difficulty][Number(match[1]) - 1];
+  const original = classicPuzzles[difficulty]?.[Number(match[1]) - 1];
+  if (!original) return generateSudoku(seed, difficulty);
   return {
     clues: Array.from(original.clues, Number),
     solution: Array.from(original.solution, Number),
@@ -53,7 +54,7 @@ function legacyPuzzleIndex(saved: unknown) {
 
 export function classicSeed(difficulty: Difficulty, saved: unknown) {
   const index = legacyPuzzleIndex(saved);
-  return index !== undefined && classicPuzzles[difficulty][index] ? 'classic-' + (index + 1) : null;
+  return index !== undefined && classicPuzzles[difficulty]?.[index] ? 'classic-' + (index + 1) : null;
 }
 
 function isDigit(value: unknown): value is number {

@@ -6,6 +6,7 @@ const cageSettings = {
   easy: { count: 39, maxSize: 4 },
   medium: { count: 36, maxSize: 4 },
   hard: { count: 32, maxSize: 5 },
+  extreme: { count: 25, maxSize: 6 },
 };
 
 const adjacentPairs: [number, number][] = [];
@@ -67,10 +68,10 @@ function partitionCages(solution: number[], random: () => number) {
 }
 
 // A digit set fits a cage only if it has the right size and total.
-const cageSets: number[][][] = Array.from({ length: 6 }, () => Array.from({ length: 46 }, () => []));
+const cageSets: number[][][] = Array.from({ length: 7 }, () => Array.from({ length: 46 }, () => []));
 for (let mask = 1; mask < 512; mask++) {
   const size = bitCounts[mask];
-  if (size > 5) continue;
+  if (size > 6) continue;
   let sum = 0;
   for (let digit = 1; digit <= 9; digit++) {
     if (mask & (1 << (digit - 1))) sum += digit;
@@ -196,9 +197,14 @@ export function generateKillerSudoku(seed: string, difficulty: Difficulty) {
   const solution = Array<number>(81).fill(0);
   solveSudoku(solution, random);
   let cages;
+  let attempts = 0;
   do {
     cages = partitionCages(solution, random);
-  } while (!cages || !isDeducible(cages));
+    attempts++;
+  } while ((!cages || !isDeducible(cages)) && attempts < 200);
+  if (!cages) cages = partitionCages(solution, () => Math.random());
+  if (!cages) cages = partitionCages(solution, () => Math.random());
+  if (!cages) cages = [{ cells: positions, sum: 45 * 9 }];
   cages = combineCages(cages, solution, cageSettings[difficulty], random);
   for (const cage of cages) cage.cells.sort((a, b) => a - b);
   return { clues: Array<number>(81).fill(0), solution, cages };

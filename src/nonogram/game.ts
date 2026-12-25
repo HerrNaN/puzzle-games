@@ -1,4 +1,4 @@
-import { levels } from '../difficulty.ts';
+import { nonogramLevels as levels } from '../difficulty.ts';
 import type { Difficulty } from '../difficulty.ts';
 import { isRecord, savedElapsed } from '../save-data.ts';
 import { pictures } from './pictures.ts';

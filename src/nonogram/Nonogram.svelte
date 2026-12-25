@@ -4,7 +4,7 @@
   import GameBar from '../components/GameBar.svelte';
   import Masthead from '../components/Masthead.svelte';
   import PuzzleLink from '../components/PuzzleLink.svelte';
-  import { isDifficulty, levels } from '../difficulty.ts';
+  import { isDifficulty, nonogramLevels as levels } from '../difficulty.ts';
   import type { Difficulty } from '../difficulty.ts';
   import { updatePuzzleLink } from '../puzzle-link.ts';
   import { readStoredValue } from '../storage.ts';
@@ -26,7 +26,7 @@
   const levelLabels = { easy: 'Easy · 5×5', medium: 'Medium · 10×10', hard: 'Hard · 15×15' };
   const prefix = 'puzzle-room:nonogram:v1:';
   const games = new Map<string, Game>();
-  const lastPicture: Record<Difficulty, number> = { easy: 1, medium: 1, hard: 1 };
+  const lastPicture: Record<(typeof levels)[number], number> = { easy: 1, medium: 1, hard: 1 };
   const pixels: HTMLButtonElement[] = [];
   const markNames = ['blank', 'filled', 'crossed'];
   const wrongMarks = new SvelteSet<number>();
@@ -362,7 +362,7 @@
     }
     const query = new URLSearchParams(location.search);
     const requested = query.get('difficulty') || (query.has('seed') ? 'easy' : read('level'));
-    const initial = isDifficulty(requested) ? requested : 'easy';
+    const initial = isDifficulty(requested) && levels.includes(requested as Difficulty) ? requested : 'easy';
     const seed = Number(query.get('seed'));
     let initialId = isPictureId(initial, seed) ? seed : lastPicture[initial];
     const requestedCollection = query.get('collection') ?? (query.has('seed') ? '' : read('collection'));

@@ -57,7 +57,7 @@
   const noteCells = $derived(puzzle && enteringNotes ? emptySelectedCells(puzzle, selection) : []);
   const difficultyOptions = $derived(levels.map((id) => ({
     id,
-    label: id[0].toUpperCase() + id.slice(1),
+    label: id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '),
     status: difficultyStatus(games.get(id)),
   })));
 
