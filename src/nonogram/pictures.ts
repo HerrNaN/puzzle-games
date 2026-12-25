@@ -1,8 +1,8 @@
-'use strict';
+import type { Difficulty } from '../difficulty.ts';
 
 // Each dot is empty. Every other character is a filled square whose
 // color is revealed on completion. Append new pictures to keep links stable.
-const palette = {
+export const palette: Readonly<Record<string, string | undefined>> = {
   k: '#192a44', b: '#325aca', c: '#26a7c7', l: '#91d7f0', s: '#8393ac',
   r: '#ee5145', d: '#b22c45', p: '#fa87a7', v: '#9254c9', o: '#f78427',
   y: '#ffcb36', g: '#71b948', t: '#158565', h: '#86492f', a: '#e9a963',
@@ -13,7 +13,7 @@ const palette = {
 
 const originalArt = { credit: 'Pixel art by ChatGPT for Puzzle Room' };
 
-const collections = {
+export const collections = {
   home: {
     title: 'Home comforts',
     cover: ['hhhhhhhhh','hbbbhyoyh','hblbhyoyh','hbbbhyyyh','hhhhhhhhh','hyyghggyh','hygghgyyh','hyyohoyyh','hhhhhhhhh'],
@@ -67,7 +67,23 @@ const collections = {
   },
 };
 
-const pictures = {
+export type CollectionId = keyof typeof collections;
+
+export interface ArtSource {
+  credit: string;
+  url?: string;
+  license?: string;
+  licenseUrl?: string;
+}
+
+export interface Picture {
+  name: string;
+  collection: CollectionId;
+  rows: string[];
+  source?: ArtSource;
+}
+
+export const pictures: Record<Difficulty, Picture[]> = {
   easy: [
     { name: 'Heart', collection: 'home', rows: [
       '.r.r.',
