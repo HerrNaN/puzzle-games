@@ -12,10 +12,12 @@
   }
 
   let { levels, active, onselect, storageAvailable, saveMessage, time, wideMiddle = false }: Props = $props();
+
+  const cols = $derived(wideMiddle && levels.length === 3 ? '1fr 1.25fr 1fr' : `repeat(${levels.length}, 1fr)`);
 </script>
 
 <div class="game-bar">
-  <div class={['difficulties', { 'wide-middle': wideMiddle }]} aria-label="Difficulty" aria-describedby="save-state" role="group">
+  <div class={['difficulties', { 'wide-middle': wideMiddle }]} style="grid-template-columns: {cols}" aria-label="Difficulty" aria-describedby="save-state" role="group">
     {#each levels as { id, label, status, disabled } (id)}
       <button type="button" data-level={id} aria-pressed={id === active} {disabled} onclick={() => onselect(id)}>
         {label} <span>{status}</span>
@@ -48,7 +50,6 @@
 
   .difficulties {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
     gap: 2px;
     padding: 3px;
     border: 1px solid var(--line);
@@ -90,8 +91,7 @@
   }
   .clock svg { width: 17px; height: 17px; }
 
-  .difficulties.wide-middle { grid-template-columns: 1fr 1.25fr 1fr; }
-  .wide-middle button { font-size: clamp(.72rem, 3.4vw, .9rem); padding-inline: 1px; }
+  .difficulties.wide-middle button { font-size: clamp(.72rem, 3.4vw, .9rem); padding-inline: 1px; }
   .wide-middle button span { font-size: .73rem; }
 
   .save-state {

@@ -107,24 +107,40 @@ export function solveSudoku(board: number[], random?: () => number) {
 
 function rateSudoku(clues: number[]): Difficulty {
   const board = clues.slice();
+  const used = usedDigits(board);
   const candidates = new Uint16Array(81);
+  for (const index of positions) {
+    candidates[index] = board[index] ? 0 : availableDigits(used, index);
+  }
   let rating: Difficulty = 'easy';
 
-  // Easy needs only cells with one candidate. Medium also needs digits
-  // with only one possible position in a row, column or box.
+  // Remove a placed digit from candidates of all peers.
+  function place(index: number, bit: number) {
+    board[index] = 32 - Math.clz32(bit);
+    for (const group of memberships[index]) used[group] |= bit;
+    for (const group of memberships[index]) {
+      for (const peer of units[group]) {
+        if (!board[peer]) candidates[peer] &= ~bit;
+      }
+    }
+  }
+
+  let safety = 0;
   while (board.includes(0)) {
-    const used = usedDigits(board);
+    if (++safety > 200) return 'extreme';
     let changed = false;
+
+    // Phase 0: naked singles
     for (const index of positions) {
-      candidates[index] = board[index] ? 0 : availableDigits(used, index);
-      if (bitCounts[candidates[index]] === 1) {
-        board[index] = 32 - Math.clz32(candidates[index]);
+      if (!board[index] && bitCounts[candidates[index]] === 1) {
+        place(index, candidates[index]);
         changed = true;
       }
     }
     if (changed) continue;
 
-    rating = 'medium';
+    // Phase 0b: hidden singles
+    if (rating === 'easy') rating = 'medium';
     for (const unit of units) {
       let seen = 0;
       let repeated = 0;
@@ -136,22 +152,60 @@ function rateSudoku(clues: number[]): Difficulty {
       for (const index of unit) {
         const bit = singles & candidates[index];
         if (bit) {
-          board[index] = 32 - Math.clz32(bit);
+          place(index, bit);
           changed = true;
         }
       }
     }
-    if (!changed) return 'hard';
+    if (changed) continue;
+
+    // Phase 1: pointing pairs (hard boundary)
+    rating = 'hard';
+    for (let box = 0; box < 9; box++) {
+      const boxCells = units[18 + box];
+      for (let digit = 1; digit <= 9; digit++) {
+        const bit = 1 << (digit - 1);
+        const inBox = boxCells.filter((index) => candidates[index] & bit);
+        if (inBox.length < 2 || inBox.length > 3) continue;
+
+        const rows = new Set(inBox.map((index) => Math.floor(index / 9)));
+        if (rows.size === 1) {
+          const row = [...rows][0];
+          for (let col = 0; col < 9; col++) {
+            const index = row * 9 + col;
+            if (!boxCells.includes(index) && (candidates[index] & bit)) {
+              candidates[index] ^= bit;
+              changed = true;
+            }
+          }
+        }
+
+        const cols = new Set(inBox.map((index) => index % 9));
+        if (cols.size === 1) {
+          const col = [...cols][0];
+          for (let r = 0; r < 9; r++) {
+            const index = r * 9 + col;
+            if (!boxCells.includes(index) && (candidates[index] & bit)) {
+              candidates[index] ^= bit;
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+    if (changed) continue;
+
+    return 'extreme';
   }
   return rating;
 }
 
 export function generateSudoku(seed: string, difficulty: Difficulty) {
   const random = sudokuRandom(seed);
-  const target = { easy: 40, medium: 33, hard: 27 }[difficulty];
+  const target = { easy: 40, medium: 33, hard: 27, extreme: 21 }[difficulty];
   if (!target) throw new RangeError('Unknown difficulty');
 
-  while (true) {
+  for (let attempt = 0; attempt < 50; attempt++) {
     const solution = Array<number>(81).fill(0);
     solveSudoku(solution, random);
     const clues = solution.slice();
@@ -169,4 +223,19 @@ export function generateSudoku(seed: string, difficulty: Difficulty) {
       return { clues, solution };
     }
   }
+  // Fallback: generate without rating check
+  const solution = Array<number>(81).fill(0);
+  solveSudoku(solution, random);
+  const clues = solution.slice();
+  let remaining = 81;
+  for (const index of shuffle(positions.slice(), random)) {
+    clues[index] = 0;
+    if (solveSudoku(clues) === 1) {
+      remaining--;
+      if (remaining === target) break;
+    } else {
+      clues[index] = solution[index];
+    }
+  }
+  return { clues, solution };
 }

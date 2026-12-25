@@ -18,7 +18,7 @@
       </span>
       <div>
         <h2>Sudoku</h2>
-        <p>Easy, medium and hard</p>
+        <p>Easy through extreme</p>
       </div>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </a>
@@ -30,7 +30,7 @@
       </span>
       <div>
         <h2>Killer Sudoku</h2>
-        <p>Easy, medium and hard</p>
+        <p>Easy through extreme</p>
       </div>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </a>
