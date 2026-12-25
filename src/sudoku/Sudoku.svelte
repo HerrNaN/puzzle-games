@@ -225,10 +225,14 @@
     if (event.pointerId !== dragPointer) return;
     extendDrag(event);
     cells[selected].focus({ preventScroll: true });
+    dragPointer = null;
   }
 
   function releaseDrag(event: PointerEvent) {
-    if (event.pointerId === dragPointer) dragPointer = null;
+    if (event.pointerId === dragPointer) {
+      cells[selected].focus({ preventScroll: true });
+      dragPointer = null;
+    }
   }
 
   function finishEdit(next: Game) {
