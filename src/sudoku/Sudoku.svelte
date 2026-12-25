@@ -50,6 +50,7 @@
   const currentCage = $derived(cages?.get(selected));
   const cageInfo = $derived(currentCage && game && getCageInfo(currentCage, game.values));
   const completed = $derived(!!puzzle && isSolved(puzzle));
+  const keypadDisabled = $derived(completed || (grouped && !enteringNotes));
   const filled = $derived(game?.values.filter(Boolean).length);
   const emptyAtStart = $derived(clues.filter((number) => !number).length);
   const canErase = $derived([...selection].some((index) => game?.values[index] || game?.notes[index]));
@@ -453,7 +454,7 @@
         {/if}
         <div class="keypad" id="keypad" class:notes-mode={enteringNotes} role="group" aria-label="Enter a number">
           {#each digits as digit}
-            <button type="button" disabled={completed} onclick={() => playDigit(digit)}
+            <button type="button" disabled={keypadDisabled} onclick={() => playDigit(digit)}
               aria-pressed={enteringNotes ? noteCells.some((index) => game.notes[index] & (1 << (digit - 1))) : undefined}>
               {digit}
             </button>
