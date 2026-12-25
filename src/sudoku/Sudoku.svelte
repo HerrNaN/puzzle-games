@@ -432,7 +432,6 @@
                 aria-selected={active}
                 aria-readonly={Boolean(given)}
                 aria-label={describeCell(row, column, digit, notes, given, cage, wrong)}
-                onfocus={() => { if (index !== selected) selectCell(index); }}
                 onclick={(event) => { if (event.detail === 0) selectCell(index); }}
                 onpointerdown={(event) => startDrag(event, index)}
               >
