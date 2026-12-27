@@ -55,6 +55,9 @@
   const keypadDisabled = $derived(completed || (grouped && !enteringNotes));
   const canErase = $derived([...selection].some((index) => game?.values[index] || game?.notes[index]));
   const noteCells = $derived(puzzle && enteringNotes ? emptySelectedCells(puzzle, selection) : []);
+  const selectedValues = $derived(grouped && !enteringNotes
+    ? new Set([...selection].map((index) => clues[index] || game?.values[index]).filter(Boolean))
+    : null);
   const difficultyOptions = $derived(levels.map((id) => ({
     id,
     label: id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '),
@@ -471,7 +474,9 @@
         <div class="keypad" id="keypad" class:notes-mode={enteringNotes} role="group" aria-label="Enter a number">
           {#each digits as digit}
             <button type="button" disabled={keypadDisabled} onclick={() => playDigit(digit)}
-              aria-pressed={enteringNotes ? noteCells.some((index) => game.notes[index] & (1 << (digit - 1))) : undefined}>
+              aria-pressed={enteringNotes
+                ? noteCells.some((index) => game.notes[index] & (1 << (digit - 1)))
+                : selectedValues ? selectedValues.has(digit) : undefined}>
               {digit}
             </button>
           {/each}
